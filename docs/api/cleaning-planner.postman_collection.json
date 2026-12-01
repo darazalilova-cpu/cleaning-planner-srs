@@ -1,0 +1,831 @@
+{
+  "info": {
+    "name": "Планировщик уборки — API",
+    "description": "Лабораторная № 6. Примеры ответов и проверки учебного REST API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Авторизация",
+      "item": [
+        {
+          "name": "Вход",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cleaning-demo\",\n  \"password\": \"demo-only\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 200\", () => check(pm.response.code === 200, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(typeof data.token === \"string\" && Number.isInteger(data.user_id), \"Поля авторизации\"); pm.environment.set(\"auth_token\", data.token); pm.environment.set(\"user_id\", String(data.user_id)); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-1",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"cleaning-demo\",\n  \"password\": \"demo-only\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"token\": \"mock-cleaning-token\",\n  \"user_id\": 11\n}"
+            }
+          ]
+        },
+        {
+          "name": "Неверный пароль",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-2"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cleaning-demo\",\n  \"password\": \"wrong-demo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 401\", () => check(pm.response.code === 401, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(data.error === \"invalid_credentials\", \"Неверный код ошибки\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-2",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"cleaning-demo\",\n  \"password\": \"wrong-demo\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": \"invalid_credentials\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Дела",
+      "item": [
+        {
+          "name": "Список дел на кухне",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-3"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": "{{base_url}}/tasks?room=Кухня&status=pending"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 200\", () => check(pm.response.code === 200, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(Array.isArray(data.tasks) && data.tasks.length > 0 && data.tasks.every(task => task.room === \"Кухня\" && task.status === \"pending\"), \"Применены оба фильтра\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-3",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": "{{base_url}}/tasks?room=Кухня&status=pending"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"tasks\": [\n    {\n      \"title\": \"Протереть стол\",\n      \"description\": \"После ужина\",\n      \"room\": \"Кухня\",\n      \"due\": \"2027-01-15T19:00\",\n      \"interval\": 0,\n      \"reminder\": 15,\n      \"id\": \"task-100\",\n      \"status\": \"pending\",\n      \"completedAt\": null\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Недопустимый статус",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-4"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": "{{base_url}}/tasks?status=unknown"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 400\", () => check(pm.response.code === 400, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(data.error === \"invalid_filter\", \"Неверный код ошибки\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-4",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": "{{base_url}}/tasks?status=unknown"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": \"invalid_filter\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать дело",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-5"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Протереть стол\",\n  \"description\": \"После ужина\",\n  \"room\": \"Кухня\",\n  \"due\": \"2027-01-15T19:00\",\n  \"interval\": 0,\n  \"reminder\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 201\", () => check(pm.response.code === 201, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(typeof data.id === \"string\" && data.title === \"Протереть стол\" && data.status === \"pending\", \"Новое дело\"); pm.environment.set(\"task_id\", data.id); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-5",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/tasks",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Протереть стол\",\n  \"description\": \"После ужина\",\n  \"room\": \"Кухня\",\n  \"due\": \"2027-01-15T19:00\",\n  \"interval\": 0,\n  \"reminder\": 15\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"title\": \"Протереть стол\",\n  \"description\": \"После ужина\",\n  \"room\": \"Кухня\",\n  \"due\": \"2027-01-15T19:00\",\n  \"interval\": 0,\n  \"reminder\": 15,\n  \"id\": \"task-101\",\n  \"status\": \"pending\",\n  \"completedAt\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Пустое название",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-6"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/tasks",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"description\": \"После ужина\",\n  \"room\": \"Кухня\",\n  \"due\": \"2027-01-15T19:00\",\n  \"interval\": 0,\n  \"reminder\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 400\", () => check(pm.response.code === 400, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(data.error === \"validation_error\", \"Неверный код ошибки\"); check(typeof data.fields.title === \"string\", \"Ошибка поля title\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-6",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/tasks",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"\",\n  \"description\": \"После ужина\",\n  \"room\": \"Кухня\",\n  \"due\": \"2027-01-15T19:00\",\n  \"interval\": 0,\n  \"reminder\": 15\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": \"validation_error\",\n  \"fields\": {\n    \"title\": \"Введите название\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Завершить дело",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-7"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/tasks/{{task_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 200\", () => check(pm.response.code === 200, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(data.id === pm.environment.get(\"task_id\") && data.status === \"completed\" && typeof data.completedAt === \"string\", \"Дело завершено\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-7",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/tasks/task-101",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"completed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"title\": \"Протереть стол\",\n  \"description\": \"После ужина\",\n  \"room\": \"Кухня\",\n  \"due\": \"2027-01-15T19:00\",\n  \"interval\": 0,\n  \"reminder\": 15,\n  \"id\": \"task-101\",\n  \"status\": \"completed\",\n  \"completedAt\": \"2027-01-15T18:55\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Завершить отсутствующее дело",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-8"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/tasks/missing",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 404\", () => check(pm.response.code === 404, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(data.error === \"task_not_found\", \"Неверный код ошибки\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-8",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/tasks/missing",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"completed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": \"task_not_found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Удалить дело",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-9"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": "{{base_url}}/tasks/{{task_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 204\", () => check(pm.response.code === 204, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check(pm.response.text() === \"\", \"Ответ без тела\"); pm.environment.unset(\"task_id\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-9",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": "{{base_url}}/tasks/task-101"
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Удалить отсутствующее дело",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-10"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": "{{base_url}}/tasks/missing"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 404\", () => check(pm.response.code === 404, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(data.error === \"task_not_found\", \"Неверный код ошибки\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-10",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": "{{base_url}}/tasks/missing"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": \"task_not_found\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Комнаты",
+      "item": [
+        {
+          "name": "Справочник комнат",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-11"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": "{{base_url}}/rooms"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 200\", () => check(pm.response.code === 200, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(Array.isArray(data.rooms) && data.rooms.includes(\"Кухня\") && data.rooms.every(room => typeof room === \"string\"), \"Справочник комнат\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-11",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": "{{base_url}}/rooms"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"rooms\": [\n    \"Кухня\",\n    \"Ванная\",\n    \"Спальня\",\n    \"Гостиная\",\n    \"Прихожая\",\n    \"Другое\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Недопустимый фильтр комнат",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-mock-response-name",
+                "value": "scenario-12"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": "{{base_url}}/rooms?name=Несуществующая"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function check(condition, message) { if (!condition) throw new Error(message); }",
+                  "pm.test(\"HTTP 400\", () => check(pm.response.code === 400, \"Неверный статус\"));",
+                  "pm.test(\"Ответ быстрее 2 секунд\", () => check(pm.response.responseTime < 2000, \"Превышено время ответа\"));",
+                  "pm.test(\"Структура и данные ответа\", () => { check((pm.response.headers.get(\"Content-Type\") || \"\").includes(\"application/json\"), \"Ожидается JSON\"); const data = pm.response.json(); check(data.error === \"unknown_room\", \"Неверный код ошибки\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "scenario-12",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": "{{base_url}}/rooms?name=Несуществующая"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"error\": \"unknown_room\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
